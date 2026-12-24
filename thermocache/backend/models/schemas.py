@@ -87,12 +87,12 @@ class ContextMetadata(BaseModel):
 
 class InferenceRequest(BaseModel):
     """Request for LLM inference."""
-    request_id: Optional[str] = Field(None, description="Unique request ID (auto-generated if not provided)")
-    prompt: str = Field(..., description="The prompt to process")
-    context: Optional[str] = Field(None, description="Context identifier for reuse")
+    request_id: Optional[str] = Field(None, max_length=128, pattern=r"^[A-Za-z0-9_.:-]+$", description="Unique request ID (auto-generated if not provided)")
+    prompt: str = Field(..., min_length=1, max_length=32000, description="The prompt to process")
+    context: Optional[str] = Field(None, max_length=256, description="Context identifier for reuse")
     max_tokens: int = Field(default=512, ge=1, le=8192, description="Maximum tokens to generate")
     priority: int = Field(default=5, ge=1, le=10, description="Request priority (1=lowest, 10=highest)")
-    user_id: Optional[str] = Field(None, description="User identifier")
+    user_id: Optional[str] = Field(None, max_length=128, description="User identifier")
     
     def estimate_workload_size(self) -> WorkloadSize:
         """Estimate workload size based on prompt length and max_tokens."""
