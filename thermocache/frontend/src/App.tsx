@@ -379,6 +379,12 @@ const App: React.FC = () => {
           <p style={{ color: 'var(--text-secondary)' }}>No contexts cached yet</p>
         )}
       </div>
+
+      <footer style={{ marginTop: '2rem', fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
+        Demo dashboard showing simulated GPU data. It sets no cookies and uses no analytics;
+        requests go only to the ThermoCache API configured for this dashboard. See PRIVACY.md in
+        the repository for details.
+      </footer>
     </div>
   );
 };
