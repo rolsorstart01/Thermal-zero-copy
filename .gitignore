@@ -1,4 +1,3 @@
-```
 # Python
 __pycache__/
 *.py[cod]
@@ -46,8 +45,14 @@ Thumbs.db
 htmlcov/
 coverage/
 
-# Environment variables
+# Environment variables (keep .env.example tracked)
 .env
-.env.local
+.env.*
+*.env
 *.env.*
-```
+!.env.example
+!**/.env.example
+
+# Frontend
+node_modules/
+**/frontend/build/

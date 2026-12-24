@@ -9,7 +9,7 @@ import asyncio
 from typing import List, Optional
 from datetime import datetime
 
-from fastapi import FastAPI, HTTPException, BackgroundTasks
+from fastapi import FastAPI, HTTPException, BackgroundTasks, Query
 from fastapi.middleware.cors import CORSMiddleware
 
 from models.schemas import (
@@ -21,6 +21,11 @@ from context_cache.engine import ContextCache
 from thermal.predictor import ThermalPredictor
 from scheduler.scheduler import ThermalAwareScheduler, BaselineScheduler
 from simulator.cluster import GPUClusterSimulator, SimulationRunner
+from security import (
+    get_allowed_origins,
+    rate_limit_middleware,
+    security_headers_middleware,
+)
 
 
 # Configure logging
@@ -38,14 +43,21 @@ app = FastAPI(
     version="0.1.0"
 )
 
-# Enable CORS for frontend
+# Rate limiting for expensive endpoints (added first so CORS headers wrap 429s).
+app.middleware("http")(rate_limit_middleware)
+
+# Enable CORS for the dashboard only. Set ALLOWED_ORIGINS (comma-separated)
+# to the deployed dashboard URL(s); defaults to the local dev server.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # Configure appropriately for production
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=get_allowed_origins(),
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Content-Type"],
 )
+
+# Security headers on all responses.
+app.middleware("http")(security_headers_middleware)
 
 
 # Global state (in production, use proper state management)
@@ -189,7 +201,7 @@ async def get_context(context_id: str):
 
 
 @app.get("/scheduler/decisions", response_model=List[SchedulingDecision])
-async def get_scheduler_decisions(limit: int = 100):
+async def get_scheduler_decisions(limit: int = Query(100, ge=1, le=1000)):
     """Get recent scheduling decisions."""
     if not scheduler:
         raise HTTPException(status_code=503, detail="System not initialized")
@@ -208,9 +220,9 @@ async def get_metrics():
 
 @app.get("/simulation/run", response_model=SimulationResult)
 async def run_simulation(
-    num_requests: int = 1000,
-    context_sharing_ratio: float = 0.7,
-    seed: Optional[int] = 42
+    num_requests: int = Query(1000, ge=1, le=10000),
+    context_sharing_ratio: float = Query(0.7, ge=0.0, le=1.0),
+    seed: Optional[int] = Query(42, ge=0, le=2**31 - 1)
 ):
     """
     Run a comparison simulation between baseline and ThermoCache.
@@ -281,4 +293,10 @@ async def simulate_tick():
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    import os
+    # Bind to localhost by default; set API_HOST=0.0.0.0 only behind a proxy/firewall.
+    uvicorn.run(
+        app,
+        host=os.getenv("API_HOST", "127.0.0.1"),
+        port=int(os.getenv("API_PORT", "8000")),
+    )

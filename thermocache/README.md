@@ -125,7 +125,7 @@ npm install
 ```bash
 # Start the backend server
 cd thermocache/backend
-python -m uvicorn main:app --reload --host 0.0.0.0 --port 8000
+python -m uvicorn main:app --reload --host 127.0.0.1 --port 8000
 
 # Run the simulation
 python simulate.py
@@ -134,6 +134,12 @@ python simulate.py
 cd thermocache/frontend
 npm run dev
 ```
+
+### Configuration
+
+Copy `.env.example` to `.env` (never commit it). Set `ALLOWED_ORIGINS` to the URL the
+dashboard is served from; the API rejects browser calls from other origins. Expensive
+endpoints are rate limited per IP. Bind to `0.0.0.0` only behind a proxy or firewall.
 
 ### API Endpoints
 
